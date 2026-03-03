@@ -1,10 +1,10 @@
 output "kms_key_id" {
-  description = "KMS key ID (use this in Account 2 for S3 encryption)"
+  description = "KMS key ID (use this in application account for S3 encryption)"
   value       = aws_kms_key.cross_account.key_id
 }
 
 output "kms_key_arn" {
-  description = "KMS key ARN (use this in Account 2 IAM policy and S3 bucket config)"
+  description = "KMS key ARN (use this in application account IAM policy and S3 bucket config)"
   value       = aws_kms_key.cross_account.arn
 }
 

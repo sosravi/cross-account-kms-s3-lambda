@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars and set your application account ID
+application_account_id = "111122223333"

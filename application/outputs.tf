@@ -19,6 +19,6 @@ output "lambda_function_arn" {
 }
 
 output "lambda_role_arn" {
-  description = "Lambda execution role ARN (used in Account 1 key policy if using role-based allow)"
+  description = "Lambda execution role ARN (used in shared services key policy if using role-based allow)"
   value       = aws_iam_role.lambda.arn
 }

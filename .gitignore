@@ -7,7 +7,7 @@
 !*.tfvars.example
 
 # Lambda build
-account2/lambda.zip
+application/lambda.zip
 
 # Test output
 response.json

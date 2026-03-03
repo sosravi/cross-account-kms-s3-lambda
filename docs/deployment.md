@@ -9,30 +9,30 @@ Before you begin, ensure you have:
 - **Terraform** >= 1.0 installed.
 - **AWS CLI** installed and configured.
 - **Two AWS accounts** (Account 1 and Account 2).
-- **Credentials** for each account (e.g. IAM user or role). Recommended: use [named profiles](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-profiles.html) (e.g. `account1`, `account2`).
-- **Account 2’s AWS Account ID** (12-digit number). You need this for the KMS key policy in Account 1.
-- A **globally unique S3 bucket name** for the bucket in Account 2.
+- **Credentials** for each account (e.g. IAM user or role). Recommended: use [named profiles](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-profiles.html) (e.g. `shared-services`, `application`).
+- **Application account’s AWS Account ID** (12-digit number). You need this for the KMS key policy in shared services.
+- A **globally unique S3 bucket name** for the bucket in the application account.
 
-### Get Account 2’s ID
+### Get application account ID
 
-Using the profile (or credentials) for Account 2:
+Using the profile (or credentials) for the application account:
 
 ```bash
-aws sts get-caller-identity --profile account2 --query Account --output text
+aws sts get-caller-identity --profile application --query Account --output text
 ```
 
-Save this value; you will use it as `account2_id` in Account 1.
+Save this value; you will use it as `application_account_id` in shared services.
 
 ---
 
-## Step 1: Deploy Account 1 (KMS key)
+## Step 1: Deploy shared services account (KMS key)
 
-Account 1 creates the KMS key and a key policy that allows Account 2 to use it.
+The shared services account creates the KMS key and a key policy that allows the application account to use it.
 
-1. **Go to the Account 1 Terraform directory:**
+1. **Go to the shared services Terraform directory:**
 
    ```bash
-   cd account1
+   cd sharedservices
    ```
 
 2. **Create your tfvars file:**
@@ -41,16 +41,16 @@ Account 1 creates the KMS key and a key policy that allows Account 2 to use it.
    cp terraform.tfvars.example terraform.tfvars
    ```
 
-3. **Edit `terraform.tfvars`** and set Account 2’s ID:
+3. **Edit `terraform.tfvars`** and set the application account ID:
 
    ```hcl
-   account2_id = "111122223333"   # Replace with your Account 2 ID
+   application_account_id = "111122223333"   # Replace with your application account ID
    ```
 
-4. **Use Account 1 credentials.** For example:
+4. **Use shared services credentials.** For example:
 
    ```bash
-   export AWS_PROFILE=account1
+   export AWS_PROFILE=shared-services
    ```
 
 5. **Initialize and apply:**
@@ -67,18 +67,18 @@ Account 1 creates the KMS key and a key policy that allows Account 2 to use it.
    terraform output kms_key_arn
    ```
 
-   Copy this value; you will use it in Account 2 as `kms_key_arn`.
+   Copy this value; you will use it in the application stack as `kms_key_arn`.
 
 ---
 
-## Step 2: Deploy Account 2 (S3 + Lambda)
+## Step 2: Deploy application account (S3 + Lambda)
 
-Account 2 creates the S3 bucket (with default SSE-KMS using the key from Account 1), the Lambda function, and the IAM role.
+The application account creates the S3 bucket (with default SSE-KMS using the key from shared services), the Lambda function, and the IAM role.
 
-1. **Go to the Account 2 Terraform directory:**
+1. **Go to the application Terraform directory:**
 
    ```bash
-   cd account2
+   cd application
    ```
 
 2. **Create your tfvars file:**
@@ -89,22 +89,22 @@ Account 2 creates the S3 bucket (with default SSE-KMS using the key from Account
 
 3. **Edit `terraform.tfvars`** and set:
 
-   - `kms_key_arn` — paste the value from Account 1’s `terraform output kms_key_arn`.
+   - `kms_key_arn` — paste the value from shared services’ `terraform output kms_key_arn`.
    - `bucket_name` — a globally unique bucket name (e.g. `my-org-encrypted-data-123456789012`).
-   - Optionally `project_name` (default is `cross-account-kms-test`).
+   - Optionally `project_name` (default is `cross_account_kms`).
 
    Example:
 
    ```hcl
    kms_key_arn  = "arn:aws:kms:us-east-1:000000000000:key/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
    bucket_name  = "my-org-encrypted-data-123456789012"
-   project_name = "cross-account-kms-test"
+   project_name = "cross_account_kms"
    ```
 
-4. **Use Account 2 credentials.** For example:
+4. **Use application account credentials.** For example:
 
    ```bash
-   export AWS_PROFILE=account2
+   export AWS_PROFILE=application
    ```
 
 5. **Initialize and apply:**
@@ -125,11 +125,11 @@ Using Account 2’s profile:
 
 ```bash
 aws lambda invoke \
-  --function-name cross-account-kms-test-put-encrypted \
+  --function-name cross_account_kms-put-encrypted \
   --payload '{}' \
   --cli-binary-format raw-in-base64-out \
   response.json \
-  --profile account2
+  --profile application
 
 cat response.json
 ```
@@ -141,13 +141,13 @@ You should see a JSON response with `bucket`, `key`, and `kms_key_arn`.
 List objects in the bucket (replace with your bucket name):
 
 ```bash
-aws s3 ls s3://YOUR_BUCKET_NAME/test/ --profile account2
+aws s3 ls s3://YOUR_BUCKET_NAME/test/ --profile application
 ```
 
 Inspect object metadata to confirm SSE-KMS and the key ID (Account 1’s key):
 
 ```bash
-aws s3api head-object --bucket YOUR_BUCKET_NAME --key "test/encrypted-<request-id>.json" --profile account2
+aws s3api head-object --bucket YOUR_BUCKET_NAME --key "test/encrypted-<request-id>.json" --profile application
 ```
 
 Look for `ServerSideEncryption: aws:kms` and `SSEKMSKeyId` matching the key in Account 1.
@@ -166,21 +166,21 @@ Look for `ServerSideEncryption: aws:kms` and `SSEKMSKeyId` matching the key in A
 
 ## Cleanup (destroy)
 
-Destroy in reverse order so that nothing in Account 2 still references the key when you remove it in Account 1.
+Destroy in reverse order so that nothing in the application account still references the key when you remove it in shared services.
 
-1. **Destroy Account 2:**
+1. **Destroy application account:**
 
    ```bash
-   cd account2
-   export AWS_PROFILE=account2
+   cd application
+   export AWS_PROFILE=application
    terraform destroy
    ```
 
-2. **Destroy Account 1:**
+2. **Destroy shared services account:**
 
    ```bash
-   cd account1
-   export AWS_PROFILE=account1
+   cd sharedservices
+   export AWS_PROFILE=shared-services
    terraform destroy
    ```
 

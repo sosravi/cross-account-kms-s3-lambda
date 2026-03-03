@@ -1,5 +1,5 @@
 # =============================================================================
-# Account 2 - S3 bucket and Lambda that use Account 1's KMS key for encryption
+# Application account - S3 bucket and Lambda that use shared services KMS key
 # =============================================================================
 
 data "aws_caller_identity" "current" {}
@@ -83,7 +83,7 @@ resource "aws_iam_role_policy" "lambda_s3" {
   })
 }
 
-# Use the cross-account KMS key (Account 1)
+# Use the cross-account KMS key (shared services account)
 resource "aws_iam_role_policy" "lambda_kms" {
   name   = "kms-use-cross-account-key"
   role   = aws_iam_role.lambda.id

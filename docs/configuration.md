@@ -1,22 +1,22 @@
 # Configuration Reference
 
-## Account 1 (Central) — Variables
+## Shared services — Variables
 
-Defined in `account1/variables.tf`.
+Defined in `sharedservices/variables.tf`.
 
 | Variable | Type | Required | Description |
 |----------|------|----------|-------------|
-| `account2_id` | `string` | Yes | AWS Account ID of the account that will use the KMS key (the account where S3 and Lambda run). |
+| `application_account_id` | `string` | Yes | AWS Account ID of the application account (where S3 and Lambda run). |
 
-### Example: `account1/terraform.tfvars`
+### Example: `sharedservices/terraform.tfvars`
 
 ```hcl
-account2_id = "111122223333"
+application_account_id = "111122223333"
 ```
 
-### Account 1 outputs
+### Shared services outputs
 
-After `terraform apply` in `account1/`, use these outputs when configuring Account 2 or for reference:
+After `terraform apply` in `sharedservices/`, use these outputs when configuring the application stack or for reference:
 
 | Output | Description |
 |--------|-------------|
@@ -26,27 +26,27 @@ After `terraform apply` in `account1/`, use these outputs when configuring Accou
 
 ---
 
-## Account 2 — Variables
+## Application account — Variables
 
-Defined in `account2/variables.tf`.
+Defined in `application/variables.tf`.
 
 | Variable | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
-| `kms_key_arn` | `string` | Yes | — | ARN of the KMS key in Account 1 (from Account 1’s `kms_key_arn` output). |
+| `kms_key_arn` | `string` | Yes | — | ARN of the KMS key in the shared services account (from shared services’ `kms_key_arn` output). |
 | `bucket_name` | `string` | Yes | — | Name of the S3 bucket. Must be globally unique. |
-| `project_name` | `string` | No | `"cross-account-kms-test"` | Prefix used for Lambda function name and IAM role name. |
+| `project_name` | `string` | No | `"cross_account_kms"` | Prefix used for Lambda function name and IAM role name. |
 
-### Example: `account2/terraform.tfvars`
+### Example: `application/terraform.tfvars`
 
 ```hcl
 kms_key_arn  = "arn:aws:kms:us-east-1:000000000000:key/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 bucket_name  = "my-org-encrypted-data-123456789012"
-project_name = "cross-account-kms-test"
+project_name = "cross_account_kms"
 ```
 
-### Account 2 outputs
+### Application account outputs
 
-After `terraform apply` in `account2/`:
+After `terraform apply` in `application/`:
 
 | Output | Description |
 |--------|-------------|
@@ -60,7 +60,7 @@ After `terraform apply` in `account2/`:
 
 ## Lambda environment variables
 
-The Terraform in Account 2 sets these environment variables on the Lambda function:
+The Terraform in the application stack sets these environment variables on the Lambda function:
 
 | Variable | Source | Purpose |
 |----------|--------|---------|
@@ -71,8 +71,8 @@ The Terraform in Account 2 sets these environment variables on the Lambda functi
 
 ## Terraform and provider versions
 
-- **account1/versions.tf:** Terraform >= 1.0, AWS provider >= 5.0.
-- **account2/versions.tf:** Terraform >= 1.0, AWS provider >= 5.0, `hashicorp/archive` >= 2.0 (for the Lambda zip).
+- **sharedservices/versions.tf:** Terraform >= 1.0, AWS provider >= 5.0.
+- **application/versions.tf:** Terraform >= 1.0, AWS provider >= 5.0, `hashicorp/archive` >= 2.0 (for the Lambda zip).
 
 ---
 
@@ -80,7 +80,7 @@ The Terraform in Account 2 sets these environment variables on the Lambda functi
 
 By default, Terraform uses the region from your environment (e.g. `AWS_DEFAULT_REGION`) or profile. To pin a region, add a provider block.
 
-**Account 1** — create or edit `account1/main.tf` and set the provider:
+**Shared services** — create or edit `sharedservices/main.tf` and set the provider:
 
 ```hcl
 provider "aws" {
@@ -88,7 +88,7 @@ provider "aws" {
 }
 ```
 
-**Account 2** — same idea in `account2/main.tf`:
+**Application** — same idea in `application/main.tf`:
 
 ```hcl
 provider "aws" {
@@ -96,4 +96,4 @@ provider "aws" {
 }
 ```
 
-Ensure the KMS key in Account 1 is in the same region you use for S3 and Lambda in Account 2 (or follow AWS cross-region KMS usage if you intentionally use different regions).
+Ensure the KMS key in shared services is in the same region you use for S3 and Lambda in the application account (or follow AWS cross-region KMS usage if you intentionally use different regions).

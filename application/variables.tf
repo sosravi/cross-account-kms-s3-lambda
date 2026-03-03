@@ -1,5 +1,5 @@
 variable "kms_key_arn" {
-  description = "ARN of the KMS key in Account 1 (from account1 Terraform output)"
+  description = "ARN of the KMS key in the shared services account (from sharedservices Terraform output)"
   type        = string
 }
 
@@ -11,5 +11,5 @@ variable "bucket_name" {
 variable "project_name" {
   description = "Project name used for resource naming"
   type        = string
-  default     = "cross-account-kms-test"
+  default     = "cross_account_kms"
 }

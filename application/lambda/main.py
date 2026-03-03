@@ -1,6 +1,6 @@
 """
 Lambda: puts a test object into S3 with server-side encryption using
-the cross-account KMS key (Account 1). S3 uses the bucket's default
+the cross-account KMS key (shared services). S3 uses the bucket's default
 SSE-KMS configuration, which uses the provided KMS key.
 """
 
