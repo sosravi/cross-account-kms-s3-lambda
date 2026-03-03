@@ -1,0 +1,16 @@
+# Terraform
+.terraform/
+.terraform.lock.info
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Lambda build
+account2/lambda.zip
+
+# Test output
+response.json
+
+# OS
+.DS_Store
