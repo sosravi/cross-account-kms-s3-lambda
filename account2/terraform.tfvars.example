@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars. Set kms_key_arn from Account 1 output after deploying account1.
+kms_key_arn = "arn:aws:kms:us-east-1:000000000000:key/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+bucket_name = "my-cross-account-encrypted-bucket"  # must be globally unique
+project_name = "cross-account-kms-test"
